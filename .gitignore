@@ -1,0 +1,17 @@
+# Environnement virtuel
+venv/
+__pycache__/
+*.pyc
+
+# Prefect
+.prefect/
+
+# Fichiers temporaires
+*.log
+.ipynb_checkpoints/
+
+# Dataset
+seattle-weather.xls
+
+# Modèle généré
+weather_decision_tree.joblib
