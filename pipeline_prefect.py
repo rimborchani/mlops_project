@@ -1,3 +1,4 @@
+
 import argparse
 import subprocess
 import sys
@@ -16,99 +17,185 @@ from main import (
 )
 
 
-# 1. Installation des dépendances
+# ==========================================
+# 1. INSTALLATION DES DEPENDANCES
+# ==========================================
+
 @task(name="Installer les dépendances")
 def install_dependencies_task():
+
     install_dependencies()
+
     print("Dépendances installées avec succès !")
 
 
-# 2. Préparation des données
+# ==========================================
+# 2. PREPARATION DES DONNEES
+# ==========================================
+
 @task(name="Préparation des données")
 def prepare_data_task():
-    return prepare()
+
+    data = prepare()
+
+    print("Préparation des données terminée !")
+
+    return data
 
 
-# 3. Entraînement du modèle
-@task(name="Entraînement du modèle")
+# ==========================================
+# 3. ENTRAINEMENT DU MODELE AVEC MLFLOW
+# ==========================================
+
+@task(name="Entraînement du modèle avec MLflow")
 def train_model_task(data):
+
     X_train, X_test, y_train, y_test = data
 
-    model = train(X_train, y_train)
+    print("Début de l'entraînement du modèle...")
+
+    # Transmission des données train et test
+    # MLflow enregistrera les paramètres et métriques
+    model = train(
+        X_train,
+        y_train,
+        X_test,
+        y_test
+    )
+
+    print("Entraînement terminé avec succès !")
+    print("Expérience enregistrée dans MLflow.")
 
     return model
 
 
-# 4. Sauvegarde du modèle
+# ==========================================
+# 4. SAUVEGARDE DU MODELE
+# ==========================================
+
 @task(name="Sauvegarder le modèle")
 def save_model_task(model):
+
     save(model)
+
     print("Modèle sauvegardé avec succès !")
 
 
-# 5. Chargement du modèle
+# ==========================================
+# 5. CHARGEMENT DU MODELE
+# ==========================================
+
 @task(name="Charger le modèle")
 def load_model_task():
-    return load()
+
+    artifact = load()
+
+    print("Modèle chargé avec succès !")
+
+    return artifact
 
 
-# 6. Évaluation du modèle
+# ==========================================
+# 6. EVALUATION DU MODELE
+# ==========================================
+
 @task(name="Évaluer le modèle")
 def evaluate_model_task(model, data):
+
     X_train, X_test, y_train, y_test = data
 
-    results = evaluate(model, X_test, y_test)
+    results = evaluate(
+        model,
+        X_test,
+        y_test
+    )
+
+    print("Évaluation terminée !")
+    print("Résultats :", results)
 
     return results
 
 
-# FLOW 1 : Toutes les étapes principales
+# ==========================================
+# FLOW 1 : EXECUTION DE TOUTES LES ETAPES
+# ==========================================
+
 @flow(name="all")
 def all_flow():
+
+    # Installation
     install_dependencies_task()
 
+    # Préparation
     data = prepare_data_task()
 
+    # Entraînement avec MLflow
     model = train_model_task(data)
 
+    # Sauvegarde
     save_model_task(model)
 
+    # Chargement
     artifact = load_model_task()
 
     loaded_model, encoder, features = artifact
 
-    results = evaluate_model_task(loaded_model, data)
+    # Evaluation
+    results = evaluate_model_task(
+        loaded_model,
+        data
+    )
 
     return results
 
 
-# FLOW 2 : Préparation et entraînement
+# ==========================================
+# FLOW 2 : PREPARATION ET ENTRAINEMENT
+# ==========================================
+
 @flow(name="train")
 def train_flow():
+
+    # Préparation des données
     data = prepare_data_task()
 
+    # Entraînement avec MLflow
     model = train_model_task(data)
 
+    # Sauvegarde du modèle
     save_model_task(model)
 
     return model
 
 
-# FLOW 3 : Chargement et évaluation
+# ==========================================
+# FLOW 3 : CHARGEMENT ET EVALUATION
+# ==========================================
+
 @flow(name="evaluate")
 def evaluate_flow():
+
+    # Préparation des données
     data = prepare_data_task()
 
+    # Chargement du modèle
     artifact = load_model_task()
 
     model, encoder, features = artifact
 
-    results = evaluate_model_task(model, data)
+    # Evaluation
+    results = evaluate_model_task(
+        model,
+        data
+    )
 
     return results
 
 
-# 7. Lancement de FastAPI
+# ==========================================
+# 7. LANCEMENT DE FASTAPI
+# ==========================================
+
 @task(name="Lancer l'API FastAPI")
 def start_api_task():
 
@@ -116,15 +203,18 @@ def start_api_task():
 
     project_dir = Path(__file__).resolve().parent
 
-    process = subprocess.Popen([
-        sys.executable,
-        "-m",
-        "uvicorn",
-        "app:app",
-        "--host", "0.0.0.0",
-        "--port", "8000",
-        "--reload"
-    ], cwd=str(project_dir))
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "app:app",
+            "--host", "0.0.0.0",
+            "--port", "8000",
+            "--reload"
+        ],
+        cwd=str(project_dir)
+    )
 
     print("API FastAPI lancée avec succès !")
     print("PID :", process.pid)
@@ -133,22 +223,30 @@ def start_api_task():
     return process.pid
 
 
-# FLOW 4 : Lancement de l'API FastAPI
+# ==========================================
+# FLOW 4 : LANCEMENT DE L'API FASTAPI
+# ==========================================
+
 @flow(name="api")
 def api_flow():
 
     process_id = start_api_task()
 
-    print(f"Serveur FastAPI démarré avec PID : {process_id}")
+    print(
+        f"Serveur FastAPI démarré avec PID : {process_id}"
+    )
 
     return process_id
 
 
-# Lancement depuis le terminal
+# ==========================================
+# 8. LANCEMENT DEPUIS LE TERMINAL
+# ==========================================
+
 if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(
-        description="Pipeline Machine Learning avec Prefect"
+        description="Pipeline Machine Learning avec Prefect et MLflow"
     )
 
     parser.add_argument(
@@ -161,14 +259,17 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     if args.flow == "all":
+
         all_flow()
 
     elif args.flow == "train":
+
         train_flow()
 
     elif args.flow == "evaluate":
+
         evaluate_flow()
 
     elif args.flow == "api":
-        api_flow()
 
+        api_flow()

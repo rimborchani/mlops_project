@@ -1,17 +1,25 @@
 # Environnement virtuel
 venv/
+.venv/
+
+# Python
 __pycache__/
 *.pyc
 
-# Prefect
-.prefect/
+# MLflow
+mlruns/
+mlflow.db
+*.db
+
+# Modèles générés
+*.joblib
+
+# IDE
+.vscode/
+.idea/
 
 # Fichiers temporaires
 *.log
-.ipynb_checkpoints/
 
-# Dataset
-seattle-weather.xls
-
-# Modèle généré
-weather_decision_tree.joblib
+# Système
+.DS_Store
